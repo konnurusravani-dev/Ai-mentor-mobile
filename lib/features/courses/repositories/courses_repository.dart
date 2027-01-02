@@ -12,11 +12,12 @@ class CoursesRepository {
 
   static const String _catalogCacheKey = 'courses_catalog';
   static const String _myCoursesCacheKey = 'my_courses';
-
-  Future<List<CourseSummary>> fetchCourses({
+    Future<List<CourseSummary>> fetchCourses({
     int page = 1,
     int limit = 50,
   }) async {
+    final cacheKey =
+        limit >= 50 ? _catalogCacheKey : '${_catalogCacheKey}_$limit';
     try {
       final response = await _dio.get<List<dynamic>>(
         '/api/courses',
@@ -29,14 +30,14 @@ class CoursesRepository {
           .toList();
       if (page == 1) {
         await _cache.saveJson(
-          _catalogCacheKey,
+          cacheKey,
           items.map((e) => e.toJson()).toList(),
         );
       }
       return items;
     } on DioException catch (e) {
       if (page == 1) {
-        final cached = _cache.readJson(_catalogCacheKey);
+        final cached = _cache.readJson(cacheKey);
         if (cached != null && cached.data is List) {
           return (cached.data as List)
               .whereType<Map<String, dynamic>>()
@@ -47,6 +48,8 @@ class CoursesRepository {
       throw ApiException.fromDioException(e);
     }
   }
+  
+     
 
   Future<List<CourseSummary>> fetchMyCourses() async {
     try {
